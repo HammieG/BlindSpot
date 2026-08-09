@@ -28,17 +28,29 @@ function prompt(input: AssessmentInput) {
 }
 
 async function requestAssessment(input: AssessmentInput): Promise<Assessment> {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) throw new Error("BlindSpot is not configured with an OpenAI API key yet.");
-  const response = await fetch("https://api.openai.com/v1/responses", {
+  const apiKey = process.env.GROQ_API_KEY;
+  if (!apiKey) throw new Error("BlindSpot needs a free Groq API key to generate a live assessment.");
+  const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-    body: JSON.stringify({ model: process.env.OPENAI_MODEL || "gpt-5-mini", store: false, input: prompt(input), text: { format: { type: "json_schema", name: "blindspot_assessment", strict: true, schema } } })
+    body: JSON.stringify({
+      model: process.env.GROQ_MODEL || "openai/gpt-oss-20b",
+      temperature: 0.2,
+      response_format: { type: "json_schema", json_schema: { name: "blindspot_assessment", strict: false, schema } },
+      messages: [
+        { role: "system", content: "Return JSON only. Follow the requested schema exactly." },
+        { role: "user", content: prompt(input) },
+      ],
+    })
   });
+  if (response.status === 429) throw new Error("The free AI quota is busy right now. Please try again in a moment.");
   if (!response.ok) throw new Error("The assessment service could not complete the request.");
-  const data = await response.json() as { output_text?: string };
-  if (!data.output_text) throw new Error("The assessment service returned no usable result.");
-  return JSON.parse(data.output_text) as Assessment;
+  const data = await response.json() as { choices?: { message?: { content?: string } }[] };
+  const output = data.choices?.[0]?.message?.content;
+  if (!output) throw new Error("The assessment service returned no usable result.");
+  const assessment = JSON.parse(output) as Assessment;
+  if (!["Low", "Medium", "High"].includes(assessment.risk_level) || !Array.isArray(assessment.likely_parts) || !assessment.cycle_time_note) throw new Error("The assessment service returned an incomplete result.");
+  return assessment;
 }
 
 export async function POST(request: Request) {

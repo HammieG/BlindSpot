@@ -27,7 +27,7 @@ A production v2 would need anonymized historical estimates, supplements, teardow
 ## Stack
 
 - **Next.js 16 + React 19 + TypeScript:** a compact full-stack app with the browser UI and protected server route in one deployable project.
-- **OpenAI Responses API with Structured Outputs:** the server requests a strict JSON schema, so the UI receives consistent risk, parts, confidence, and cycle-time fields. The API key stays server-side.
+- **Groq free-tier API:** uses Groq's OpenAI-compatible chat endpoint and `openai/gpt-oss-20b` in JSON mode. The API key stays server-side; free-tier rate limits apply.
 - **Browser localStorage:** the simplest honest v1 history solution—no accounts or database are needed.
 - **Plain CSS:** intentional visual design without a large component dependency surface.
 
@@ -35,11 +35,11 @@ A production v2 would need anonymized historical estimates, supplements, teardow
 
 1. Clone this repository and enter it.
 2. Install dependencies: `pnpm install` (or `npm install`).
-3. Copy `.env.example` to `.env.local` and set `OPENAI_API_KEY`.
+3. Copy `.env.example` to `.env.local` and set a free `GROQ_API_KEY` from [Groq Console](https://console.groq.com/keys).
 4. Start the app: `pnpm dev`.
 5. Visit [http://localhost:3000](http://localhost:3000).
 
-`OPENAI_MODEL` is optional and defaults to `gpt-5-mini`. Use a model that supports Structured Outputs. The assessment endpoint retries once if the provider returns unusable structured output, then shows a clear error rather than crashing the interface.
+`GROQ_MODEL` is optional and defaults to `openai/gpt-oss-20b`. The assessment endpoint retries once if the provider returns unusable JSON, and clearly explains when Groq's free quota is temporarily rate-limited instead of crashing the interface.
 
 ## Design decisions
 
@@ -59,4 +59,4 @@ BlindSpot intentionally uses local browser history. Authentication, multi-user r
 
 ## Deploy
 
-This project is ready for a standard Next.js deployment on Vercel or any Node.js host. Add `OPENAI_API_KEY` (and optionally `OPENAI_MODEL`) as server environment variables in the deployment dashboard—never expose the key with a `NEXT_PUBLIC_` prefix.
+This project is ready for a standard Next.js deployment on Vercel or any Node.js host. Add `GROQ_API_KEY` (and optionally `GROQ_MODEL`) as server environment variables in the deployment dashboard—never expose the key with a `NEXT_PUBLIC_` prefix. Groq's free tier has rate limits, so a production rollout should add per-IP rate limiting too.
